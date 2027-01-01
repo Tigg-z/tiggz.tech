@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en-ZA"><head><meta charset="utf-8">
+<title>Unseen</title>
+<meta name="claude:search" content="A movie night picker for two or more people, laid out like a streaming app. Add usernames, set rewatch per person, and browse rows such as Date night, Scare night and IMDb top 100, or search by title or genre. Near-black page with large posters. A working preview with sample people.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Add MDBList usernames and find something that everyone can watch.">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <a class="logo" href="#home">Un<b>seen</b></a>
+  <nav aria-label="Main"><a href="#home">Home</a><a href="#movies">Movies</a><a href="#shows">Shows</a><a href="#genres">Genres</a></nav>
+  <form id="find" role="search"><input id="q" type="search" autocomplete="off" maxlength="80" aria-label="Search for a title or genre" placeholder="Title or genre"></form>
+  <button id="account" type="button" hidden>My account</button>
+</header>
+<p id="banner" hidden>Preview with sample people, sample history and sample scores. Real usernames are not connected yet.</p>
+<main>
+  <section id="gate" hidden><h1>Find something you can all watch</h1><p>Connect MDBList once. Then add friends by username and we hide the movies that any of you have already seen.</p><button id="connect" class="main" type="button">Connect MDBList</button><p class="soft">You approve it on mdblist.com. We never see your password, and we can only read.</p></section>
+  <div id="app" hidden>
+    <section id="who" aria-label="Who is watching"><h2>Who is watching?</h2><ul id="people"></ul></section>
+    <section id="hero" aria-label="Featured pick"></section>
+    <div id="rows"></div>
+    <section id="explore" hidden><h2 id="xtitle" tabindex="-1"></h2><div id="genres" class="chips"></div>
+      <div id="filters"><label>Type<select id="type"><option value="">Movies and shows</option><option value="movie">Movies</option><option value="show">Shows</option></select></label><label>Longest<select id="maxRuntime"><option value="">Any length</option><option value="60">1 hour</option><option value="100">1 h 40 min</option><option value="120">2 hours</option><option value="150">2 h 30 min</option></select></label><label>Lowest score<select id="minScore"><option value="">Any score</option><option value="70">70</option><option value="80">80</option><option value="85">85</option></select></label><label>Made since<select id="fromYear"><option value="">Any year</option><option value="2020">2020</option><option value="2010">2010</option><option value="2000">2000</option><option value="1990">1990</option></select></label></div>
+      <p id="count" role="status"></p><ul id="grid"></ul></section>
+    <button id="hiddenbtn" type="button" hidden></button>
+  </div>
+</main>
+<footer><p>Data via <a href="https://mdblist.com">MDBList</a></p><p>Made by <a href="https://tiggz.tech/">Tigz Tech</a></p></footer>
+<dialog id="box" aria-labelledby="boxtitle"><form method="dialog"><button class="close" aria-label="Close">Close</button></form><div id="boxbody"></div></dialog>
+<script src="config.js"></script><script src="engine.js"></script><script src="sample.js"></script><script src="source.js"></script><script src="app.js"></script>
+</body></html>
