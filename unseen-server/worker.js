@@ -35,7 +35,8 @@ async function open(env, use, sealed) {
 /* ---------- MDBList calls ---------- */
 async function form(env, path, fields) {
   if (!env.MDBLIST_CLIENT_ID) throw new Fail(500, 'setup', 'The server is missing MDBLIST_CLIENT_ID.');
-  const r = await fetch(API + path, { method: 'POST', headers: { accept: 'application/json' }, body: new URLSearchParams({ client_id: env.MDBLIST_CLIENT_ID, ...fields }) });
+  // MDBList refuses the "; charset=UTF-8" that fetch adds by default, so the type is set by hand.
+  const r = await fetch(API + path, { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: env.MDBLIST_CLIENT_ID, ...fields }) });
   return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) };
 }
 async function get(token, path, params = {}) {

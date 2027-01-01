@@ -11,7 +11,7 @@ MDBLIST_CLIENT_ID = "msTSCyYGna2Z0ANMEwXsC5aMlrqYb4cg5Biqc7YR"
 [[d1_databases]]
 binding = "DB"
 database_name = "unseen"
-database_id = "" # printed by: npx wrangler d1 create unseen
+database_id = "2d8b433d-76e0-4882-ba31-0959081ab196"
 
 [[ratelimits]]
 name = "LIMIT"
