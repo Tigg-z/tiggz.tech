@@ -31,7 +31,8 @@
 
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state.people.map((p) => [p.name, p.rewatch]))); } catch { /* the page works without it */ } };
   const saved = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : null; } catch { return null; } };
-  const length = (t) => (!t.runtime ? '' : t.type === 'show' ? t.runtime + ' min episodes' : t.runtime < 60 ? t.runtime + ' min' : `${Math.floor(t.runtime / 60)} h ${t.runtime % 60} min`);
+  // MDBList gives the running time of a whole show, not of one episode.
+  const length = (t) => (!t.runtime ? '' : t.type === 'show' && t.runtime >= 60 ? Math.round(t.runtime / 60) + ' h in total' : t.runtime < 60 ? t.runtime + ' min' : `${Math.floor(t.runtime / 60)} h ${t.runtime % 60} min`);
   const facts = (t) => [t.type === 'show' ? 'Show' : 'Movie', t.year || '', length(t), t.genres.slice(0, 3).map(nice).join(', ')].filter(Boolean).join(' · ');
 
   function poster(t) {
@@ -188,10 +189,13 @@
     try {
       const base = row || { genre: state.genre, sort: 'tmdbpopular' };
       const ask = { ...base, deep: 1, type: base.type || state.filters.type, minScore: Math.max(base.minScore || 0, state.filters.minScore || 0), maxRuntime: Math.min(base.maxRuntime || Infinity, state.filters.maxRuntime || Infinity), fromYear: state.filters.fromYear };
-      if (ask.maxRuntime === Infinity) delete ask.maxRuntime;
+      // A length limit only makes sense for movies.
+      const filters = { ...state.filters };
+      if (ask.type === 'show') delete filters.maxRuntime;
+      if (ask.maxRuntime === Infinity || ask.type === 'show') delete ask.maxRuntime; else ask.type = filters.type = 'movie';
       const found = text ? await source.search(text) : await candidates(ask);
       if (mine !== turn) return;
-      const { picks } = judge(found, state.filters, row && row.ranked);
+      const { picks } = judge(found, filters, row && row.ranked);
       $('count').textContent = picks.length ? `${picks.length} ${picks.length === 1 ? 'title' : 'titles'} for ${state.people.length === 1 ? 'you' : state.people.length === 2 ? 'both of you' : 'all ' + state.people.length + ' of you'}` : 'Nothing fits. Clear a filter, or turn rewatch on for someone.';
       $('grid').replaceChildren(...picks.map(tile));
     } catch (e) { if (mine === turn) { $('count').textContent = e.message; $('grid').replaceChildren(); } }

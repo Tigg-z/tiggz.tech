@@ -2,7 +2,7 @@
    The people, their history and the scores are made up. */
 (function () {
   'use strict';
-  // key | type | title | year | runtime in minutes | genres | sample score
+  // key | type | title | year | runtime in minutes (one episode for a show; ten are counted) | genres | sample score
   const rows = `
 m1|movie|Interstellar|2014|169|Sci-Fi,Drama,Adventure|87
 m2|movie|Inception|2010|148|Sci-Fi,Action,Thriller|88
@@ -44,7 +44,7 @@ s9|show|Arcane|2021|41|Animation,Action,Fantasy|90
 s10|show|Chernobyl|2019|65|Drama,Thriller|93`;
   const titles = rows.trim().split('\n').map((r) => {
     const [key, type, title, year, runtime, genres, score] = r.split('|');
-    return { key, type, title, year: +year, runtime: +runtime, genres: genres.toLowerCase().split(','), score: +score };
+    return { key, type, title, year: +year, runtime: +runtime * (type === 'show' ? 10 : 1), genres: genres.toLowerCase().split(','), score: +score };
   });
   const person = (name, history, seen, part, favorites, watchlist) => {
     const p = { name, rewatch: false, history, seen: {}, favorites: favorites.split(' ').filter(Boolean), watchlist: watchlist.split(' ').filter(Boolean), genres: {} };
