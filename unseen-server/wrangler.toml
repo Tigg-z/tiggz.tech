@@ -1,0 +1,22 @@
+name = "unseen"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+account_id = "30a3fc5c23bba82e54ec962a76d53380" # personal account (tiggz.tech), never the TMAV one
+
+[vars]
+ALLOWED_ORIGIN = "https://tiggz.tech"
+# Public id of the "Device Code App" from https://mdblist.com/developer/ . It is not a secret.
+MDBLIST_CLIENT_ID = "msTSCyYGna2Z0ANMEwXsC5aMlrqYb4cg5Biqc7YR"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "unseen"
+database_id = "" # printed by: npx wrangler d1 create unseen
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+# Secret, set with: npx wrangler secret put TOKEN_SECRET
+# Use 32 or more random characters. It encrypts the stored MDBList tokens.
