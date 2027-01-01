@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en-ZA"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://image.tmdb.org; connect-src https://unseen.tiggztv.workers.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Bring your history into Unseen</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="How to move your watch history from Trakt, Letterboxd, IMDb, Simkl, TV Time or WeTrakr into MDBList, so that Unseen can use it.">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><a class="logo" href="index.html">Un<b>seen</b></a></header>
+<main class="help">
+  <h1>Bring your history in</h1>
+  <p>Unseen reads what you have watched from MDBList. If your history is in another app, import it into MDBList first. You do this on the MDBList website.</p>
+  <ol>
+    <li>Get your data from the other app. Open it below to see how.</li>
+    <li>On MDBList, open <a href="https://mdblist.com/preferences/#third-party-imports" target="_blank" rel="noopener">Preferences, then Third-Party Imports</a>, and add the file.</li>
+    <li>In Unseen, open My account and press Update.</li>
+  </ol>
+  <details><summary>Trakt</summary><div><p>Ask Trakt for an export of your data on the Trakt website. Upload the .zip file to MDBList.</p><p class="soft">Brings in your history, watchlist, ratings, collection and lists. If a large export is not complete, run the import again.</p></div></details>
+  <details><summary>Letterboxd</summary><div><p>In Letterboxd, open Settings, then Data, then Export your data. Upload the .zip file to MDBList.</p><p class="soft">Brings in watched films, diary, ratings, watchlist and lists. Films you liked become MDBList favorites, up to your limit there. Unseen uses those favorites as your likes. Import once only, because a second import adds your lists again.</p></div></details>
+  <details><summary>IMDb</summary><div><p>On the IMDb desktop website, open your Ratings and press Export. Do the same for your Watchlist. Upload the CSV files to MDBList.</p><p class="soft">IMDb has no watch history, only ratings. Turn on the option that marks rated titles as watched, or Unseen will not know that you have seen them.</p></div></details>
+  <details><summary>Simkl</summary><div><p>There is no file. On the MDBList import page, press Authenticate with SIMKL and approve it.</p><p class="soft">Brings in what you have watched, your watchlist and your ratings.</p></div></details>
+  <details><summary>TV Time</summary><div><p>TV Time has closed. If you still have the .zip file from your data request, upload it to MDBList.</p><p class="soft">Movies are matched by name and year, so a few can be missed.</p></div></details>
+  <details><summary>WeTrakr</summary><div><p>Export your data in WeTrakr and upload the .zip file to MDBList.</p><p class="soft">Brings in history, planned titles, ratings and lists.</p></div></details>
+  <h2>Good to know</h2>
+  <p>An import is a copy made on that day. What you watch in the other app later does not come across, so mark new titles in MDBList or import again.</p>
+  <p>An imported rating replaces the rating you have in MDBList for that title. Nothing else is deleted. MDBList also has a daily import limit.</p>
+  <p class="soft">These steps follow the <a href="https://docs.mdblist.com/docs/import_export.html" target="_blank" rel="noopener">MDBList import guide</a>, checked on 1 January 2027.</p>
+  <a class="btn main" href="index.html">Go to Unseen</a>
+</main>
+<footer><p>Data via <a href="https://mdblist.com">MDBList</a></p><p>Made by <a href="/">Tigz Tech</a></p></footer>
+</body></html>
