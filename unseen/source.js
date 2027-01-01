@@ -5,6 +5,10 @@
 
   const sample = {
     live: false, connected: true,
+    // A made-up account, so that the account page can be seen in the preview. Changes last until the page is closed.
+    account: { shared: true, links: [{ service: 'mdblist', name: 'maya_sample', updated: Date.now() - 7200000 }], services: [{ id: 'mdblist', label: 'MDBList' }] },
+    async me() { return { ...this.account, person: await this.person('maya_sample') }; },
+    async update(change) { if ('share' in change) this.account.shared = change.share; if (change.refresh) this.account.links[0].updated = Date.now(); if (change.name) throw new Error('This preview cannot change the name.'); return this.me(); },
     async person(name) {
       const p = Sample.people.find((x) => x.name.toLowerCase() === name.toLowerCase());
       if (!p) throw new Error('This preview has sample people only. Try ' + Sample.people.map((x) => x.name).join(', ') + '.');
@@ -45,12 +49,14 @@
     return {
       live: true,
       get connected() { return !!session; },
-      start: () => call('POST', '/api/connect', {}),
-      async finish(handle, share) { const d = await call('POST', '/api/connect/finish', { handle, share }); if (d.session) keep(d.session); return d; },
+      start: (service, link) => call('POST', '/api/connect', { service, link }),
+      async finish(handle) { const d = await call('POST', '/api/connect/finish', { handle }); if (d.session) keep(d.session); return d; },
       me: () => call('GET', '/api/me'),
       update: (change) => call('POST', '/api/me', change),
       async forget() { const d = await call('DELETE', '/api/me'); keep(null); return d; },
-      person: (name) => call('GET', '/api/person?name=' + encodeURIComponent(name)),
+      unlink: (service) => call('DELETE', '/api/link?service=' + encodeURIComponent(service)),
+      async signOut(everywhere) { await call('POST', '/api/signout', { everywhere }); keep(null); },
+      person: (name, from) => call('GET', '/api/person?name=' + encodeURIComponent(name) + (from ? '&from=' + encodeURIComponent(from) : '')),
       titles(row) {
         const q = new URLSearchParams();
         for (const k of ['list', 'type', 'genre', 'mode', 'minScore', 'maxRuntime', 'fromYear', 'sort', 'deep']) if (row[k]) q.set(k, row[k]);

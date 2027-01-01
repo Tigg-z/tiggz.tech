@@ -24,8 +24,9 @@
   const COLORS = [['#a8324f', '#4b1230'], ['#1b7a8c', '#0d2f45'], ['#7443b8', '#2a1656'], ['#c25a1f', '#4a1c10'], ['#2f5fc0', '#111f4d'], ['#a03c85', '#3a1238'], ['#b8892b', '#45290c'], ['#4a6b7c', '#16242d']];
   const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const KEY = 'unseen-v1';
+  const HOSTS = { mdblist: /(^|\.)mdblist\.com$/ }; // approval links may only open these sites
   const FILTERS = ['type', 'maxRuntime', 'minScore', 'fromYear'];
-  const state = { people: [], mine: '', shared: false, genre: '', filters: {}, row: null, text: '' };
+  const state = { people: [], mine: '', shared: false, links: [], services: [], genre: '', filters: {}, row: null, text: '' };
   let pool = new Map(), hidden = new Map(), featured = null, turn = 0;
 
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state.people.map((p) => [p.name, p.rewatch]))); } catch { /* the page works without it */ } };
@@ -73,27 +74,38 @@
     }), el('li', { style: 'all:unset;display:contents' }, Object.assign(press('Add person', addBox), { id: 'add' })));
     save();
   }
-  async function add(name, rewatch = false) {
-    name = name.trim().replace(/^@/, '');
-    if (!name) throw new Error('Type a username first.');
-    if (state.people.some((p) => p.name.toLowerCase() === name.toLowerCase())) throw new Error(name + ' is already here.');
-    const p = await source.person(name);
+  // A profile link says which service it is from and who it is.
+  function readLink(text) {
+    if (!/^https?:\/\/|^(www\.)?[\w-]+\.\w+\//i.test(text)) return null;
+    const m = /^(?:https?:\/\/)?(?:www\.)?mdblist\.com\/(?:@|lists\/)([\w.-]+)/i.exec(text);
+    if (!m) throw new Error('Unseen can only read MDBList profile links, such as https://mdblist.com/@name');
+    return { from: 'mdblist', name: m[1] };
+  }
+  async function add(name, rewatch = false, from = '') {
+    name = name.trim();
+    const link = readLink(name);
+    if (link) ({ name, from } = link);
+    name = name.replace(/^@/, '');
+    if (!name) throw new Error('Type a name first.');
+    const p = await source.person(name, from);
+    if (state.people.some((x) => x.name.toLowerCase() === p.name.toLowerCase())) throw new Error(p.name + ' is already here.');
     state.people.push({ ...p, rewatch });
   }
   function addBox() {
     const input = el('input', { id: 'username', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, maxLength: 40 }), err = el('p', { className: 'err', role: 'status' });
     const more = el('div', { className: 'chips' });
+    const from = el('select', { id: 'from' }, el('option', { value: '', textContent: 'Unseen name' }), ...state.services.map((s) => el('option', { value: s.id, textContent: s.label + ' username' })));
     const go = async (name) => {
       err.textContent = ''; more.replaceChildren();
-      try { await add(name); $('box').close(); drawPeople(); refresh(); } catch (e) {
+      try { await add(name, false, from.value); $('box').close(); drawPeople(); refresh(); } catch (e) {
         err.textContent = e.message;
-        if (e.code === 'not_here') { err.textContent += ' Send them this page so that they can connect once.'; more.append(press('Copy link', async (ev) => { try { await navigator.clipboard.writeText(location.href.split('#')[0]); ev.target.textContent = 'Copied'; } catch { ev.target.textContent = location.href.split('#')[0]; } })); }
+        if (e.code === 'not_here') { err.textContent += ' Send them this page so that they can sign in once and turn on sharing.'; more.append(press('Copy link', async (ev) => { try { await navigator.clipboard.writeText(location.href.split('#')[0]); ev.target.textContent = 'Copied'; } catch { ev.target.textContent = location.href.split('#')[0]; } })); }
       }
     };
     const f = el('form', { className: 'line' }, input, el('button', { className: 'main', textContent: 'Add' }));
     f.addEventListener('submit', (e) => { e.preventDefault(); go(input.value); });
     if (!source.live) more.append(...Sample.people.filter((p) => !state.people.some((x) => x.name === p.name)).map((p) => press(p.name, () => go(p.name))));
-    show('Add a person', el('label', { htmlFor: 'username', textContent: 'MDBList username' }), f, err, more);
+    show('Add a person', el('label', { htmlFor: 'from', textContent: 'Search by' }, from), el('label', { htmlFor: 'username', textContent: 'Name, or a link to their MDBList profile' }), f, err, more);
     input.focus();
   }
 
@@ -141,7 +153,10 @@
     const mine = ++turn, view = location.hash.slice(1) || 'home';
     const home = ['home', 'movies', 'shows'].includes(view);
     for (const a of document.querySelectorAll('nav a')) if (a.hash === '#' + view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    $('rows').hidden = $('hero').hidden = !home; $('explore').hidden = home;
+    const account = view === 'account';
+    $('rows').hidden = $('hero').hidden = !home; $('explore').hidden = home || account; $('who').hidden = account; $('me').hidden = !account;
+    if (account) { $('hiddenbtn').hidden = true; $('account').setAttribute('aria-current', 'page'); return drawAccount(); }
+    $('account').removeAttribute('aria-current');
     pool = new Map(); hidden = new Map();
     if (!state.people.length) {
       $('hero').replaceChildren(); $('rows').replaceChildren(el('p', { className: 'wait', textContent: 'Add a person to start.' })); $('grid').replaceChildren(); $('count').textContent = 'Add a person to start.'; drawHidden(); return;
@@ -198,40 +213,72 @@
   for (const f of FILTERS) $(f).addEventListener('change', () => { const v = $(f).value; state.filters[f] = f === 'type' ? v : Number(v); refresh(); });
 
   /* ---------- connect to MDBList (live site only) ---------- */
-  function gate(message) { $('app').hidden = true; $('account').hidden = true; $('gate').hidden = false; if (message) show('Connect again', el('p', { textContent: message })); }
-  const consent = (on) => { const c = el('input', { type: 'checkbox', checked: on, id: 'share' }); return [c, el('label', { className: 'check' }, c, el('span', { textContent: 'Let other connected people add me by username. They will see what I have watched, my favorites and my watchlist.' }))]; };
-  async function connect() {
-    const [box, label] = consent(false), err = el('p', { className: 'err', role: 'status' });
-    const start = press('Continue to MDBList', async () => {
-      start.disabled = true; err.textContent = '';
-      try {
-        const d = await source.start(), link = new URL(d.link);
-        if (link.protocol !== 'https:' || !/(^|\.)mdblist\.com$/.test(link.hostname)) throw new Error('The approval link is not from MDBList.');
-        const status = el('p', { role: 'status', className: 'soft', textContent: 'Waiting for your approval' });
-        show('Approve on MDBList', el('p', { textContent: 'Open MDBList and check that it shows this code.' }), el('p', { className: 'code', textContent: d.code }), el('p', {}, el('a', { href: link.href, target: '_blank', rel: 'noopener', textContent: 'Open MDBList' })), status);
-        let wait = d.interval * 1000; const end = Date.now() + d.expires * 1000;
-        while ($('box').open && status.isConnected && Date.now() < end) {
-          await new Promise((r) => setTimeout(r, wait));
-          if (!$('box').open || !status.isConnected) return;
-          const r = await source.finish(d.handle, box.checked);
-          if (r.waiting) { if (r.slower) wait += 5000; continue; }
-          $('box').close(); return enter(r);
-        }
-        if ($('box').open && status.isConnected) status.textContent = 'The code has expired. Close this and start again.';
-      } catch (e) { show('That did not work', el('p', { textContent: e.message })); }
-    }, 'main');
-    show('Connect MDBList', label, el('p', { className: 'soft', textContent: 'You can change this or delete your data at any time under My account.' }), start, err);
+  function gate(message) { $('app').hidden = true; $('account').hidden = true; $('gate').hidden = false; if (location.hash) history.replaceState(null, '', location.pathname); if (message) show('Connect again', el('p', { textContent: message })); }
+  const consent = (on) => { const c = el('input', { type: 'checkbox', checked: on, id: 'share' }); return [c, el('label', { className: 'check' }, c, el('span', { textContent: 'Let other signed-in people add me by my Unseen name or my MDBList username. They will see what I have watched, my favorites and my watchlist.' }))]; };
+  const nameInput = (id) => el('input', { id, value: state.mine, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, maxLength: 30 });
+  // Sign in, or add a service to the account that is signed in. Both use the same approval.
+  async function connect(service = { id: 'mdblist', label: 'MDBList' }, link = false) {
+    show('Connecting', el('p', { role: 'status', textContent: `Asking ${service.label} for a code` }));
+    try {
+      const d = await source.start(service.id, link), url = new URL(d.link);
+      if (url.protocol !== 'https:' || !(HOSTS[service.id] || /^$/).test(url.hostname)) throw new Error(`The approval link is not from ${service.label}.`);
+      const status = el('p', { role: 'status', className: 'soft', textContent: 'Waiting for your approval' });
+      show('Approve on ' + service.label, el('p', { textContent: `Open ${service.label} and check that it shows this code. Only approve a code that you started yourself.` }), el('p', { className: 'code', textContent: d.code }), el('p', {}, el('a', { href: url.href, target: '_blank', rel: 'noopener', textContent: 'Open ' + service.label })), status);
+      let wait = d.interval * 1000; const end = Date.now() + d.expires * 1000;
+      while ($('box').open && status.isConnected && Date.now() < end) {
+        await new Promise((r) => setTimeout(r, wait));
+        if (!$('box').open || !status.isConnected) return;
+        const r = await source.finish(d.handle);
+        if (r.waiting) { if (r.slower) wait += 5000; continue; }
+        $('box').close(); await enter(r);
+        if (r.fresh) welcome();
+        return;
+      }
+      if ($('box').open && status.isConnected) status.textContent = 'The code has expired. Close this and start again.';
+    } catch (e) { show('That did not work', el('p', { textContent: e.message })); }
   }
-  function account() {
-    const [box, label] = consent(state.shared), err = el('p', { className: 'err', role: 'status' });
-    const run = (f) => async () => { err.textContent = 'Working'; try { await f(); } catch (e) { err.textContent = e.message; } };
-    box.addEventListener('change', run(async () => { const want = box.checked; try { state.shared = (await source.update({ share: want })).shared; } catch (e) { box.checked = !want; throw e; } err.textContent = 'Saved'; }));
-    const sure = press('Delete my data', () => { sure.replaceWith(press('Yes, delete everything', run(async () => { const d = await source.forget(); state.people = []; save(); $('box').close(); gate(); show('Deleted', el('p', { textContent: d.revoked ? 'Your data is deleted and the MDBList approval has ended.' : 'Your data is deleted. Also remove Unseen under your connected apps in MDBList Preferences.' })); }))); });
-    show('My account', el('p', { textContent: state.mine }), label, el('div', { className: 'line' }, press('Update my history', run(async () => { const d = await source.update({ refresh: true }); const i = state.people.findIndex((p) => p.name === state.mine); if (i >= 0) state.people[i] = { ...d.person, rewatch: state.people[i].rewatch }; drawPeople(); refresh(); err.textContent = 'Up to date'; })), sure), err);
+  // Shown once, when a new account is made.
+  function welcome() {
+    const [box, label] = consent(false), input = nameInput('newname'), err = el('p', { className: 'err', role: 'status' });
+    const f = el('form', { className: 'stack' }, el('label', { htmlFor: 'newname', textContent: 'Your Unseen name. Friends use it to add you.' }), input, label, el('button', { className: 'main', textContent: 'Save' }), err);
+    f.addEventListener('submit', async (e) => { e.preventDefault(); err.textContent = 'Saving'; try { take(await source.update({ name: input.value, share: box.checked })); $('box').close(); drawPeople(); } catch (x) { err.textContent = x.message; } });
+    show('Welcome to Unseen', f, el('p', { className: 'soft', textContent: 'You can change both at any time under My account.' }));
+  }
+  // Put a fresh answer about my own account on the page.
+  function take(d) {
+    const i = state.people.findIndex((p) => p.name === state.mine);
+    Object.assign(state, { mine: d.person.name, shared: d.shared, links: d.links, services: d.services });
+    if (i >= 0) state.people[i] = { ...d.person, rewatch: state.people[i].rewatch };
+  }
+  const ago = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 2 ? 'just now' : m < 60 ? m + ' minutes ago' : m < 120 ? '1 hour ago' : m < 2880 ? Math.floor(m / 60) + ' hours ago' : Math.floor(m / 1440) + ' days ago'; };
+  function drawAccount(message = '') {
+    const say = el('p', { className: 'err', role: 'status', textContent: message });
+    const run = (f) => async () => { say.textContent = 'Working'; try { await f(); } catch (e) { say.textContent = e.message; if (e.code === 'reconnect') say.append(' ', press('Connect again', () => connect(undefined, true))); if (e.code === 'connect') gate(e.message); } };
+    const change = (ask, done) => run(async () => { take(await source.update(ask())); drawPeople(); drawAccount(done); });
+    // A button that asks once more before it acts.
+    const sure = (text, yes, f, className = '') => { const b = press(text, () => { const y = press(yes, run(f), 'danger'); b.replaceWith(y); y.focus(); }, className); return b; };
+    const label = (id) => state.services.find((s) => s.id === id)?.label || id;
+    const linked = state.links.map((l) => el('li', {}, el('div', {}, el('b', { textContent: label(l.service) }), el('span', { textContent: `${l.name}. Updated ${ago(l.updated)}.` }), el('span', { className: 'ok', textContent: 'Signs you in on any device' })),
+      el('div', { className: 'line' }, press('Update', change(() => ({ refresh: l.service }), label(l.service) + ' is up to date.')),
+        state.links.length > 1 ? sure('Unlink', `Yes, unlink ${label(l.service)}`, async () => { take(await source.unlink(l.service)); drawPeople(); drawAccount(label(l.service) + ' is unlinked and its history is deleted.'); }) : null)));
+    const more = state.services.filter((s) => !state.links.some((l) => l.service === s.id)).map((s) => el('li', {}, el('div', {}, el('b', { textContent: s.label }), el('span', { textContent: 'Not linked' })), press('Link ' + s.label, () => connect(s, true), 'main')));
+    const [box, tick] = consent(state.shared);
+    box.addEventListener('change', change(() => ({ share: box.checked }), 'Saved.'));
+    const input = nameInput('myname'), f = el('form', { className: 'line' }, input, el('button', { textContent: 'Save name' }));
+    f.addEventListener('submit', (e) => { e.preventDefault(); change(() => ({ name: input.value }), 'Saved. Friends now add you as ' + input.value.trim() + '.')(); });
+    const left = async (title, text) => { state.people = []; state.mine = ''; save(); gate(); show(title, el('p', { textContent: text })); };
+    $('me').replaceChildren(el('h1', { textContent: 'My account' }), say,
+      el('section', {}, el('h2', { textContent: 'Linked services' }), el('ul', { className: 'links' }, ...linked, ...more), el('p', { className: 'soft' }, 'Is your history in Trakt, Letterboxd, IMDb, Simkl or TV Time? ', el('a', { href: 'import.html', textContent: 'Bring it in through MDBList' }), '.')),
+      el('section', {}, el('h2', {}, el('label', { htmlFor: 'myname', textContent: 'Your Unseen name' })), f),
+      el('section', {}, el('h2', { textContent: 'Sharing' }), tick),
+      source.live ? el('section', {}, el('h2', { textContent: 'This account' }), el('div', { className: 'line' },
+        press('Sign out', run(async () => { await source.signOut(false); await left('Signed out', 'Sign in again with any service you have linked.'); })),
+        sure('Sign out everywhere', 'Yes, sign out every device', async () => { await source.signOut(true); await left('Signed out everywhere', 'Sign in again with any service you have linked.'); }),
+        sure('Delete my account', 'Yes, delete everything', async () => { const d = await source.forget(); await left('Deleted', d.revoked ? 'Your data is deleted and the approval has ended.' : 'Your data is deleted. Also remove Unseen under your connected apps in MDBList Preferences.'); }))) : null);
   }
   async function enter(d) {
     $('gate').hidden = true; $('app').hidden = false; $('account').hidden = false;
-    state.mine = d.person.name; state.shared = d.shared;
+    take(d);
     const old = saved() || [];
     state.people = [{ ...d.person, rewatch: old.some(([n, r]) => n === state.mine && r === true) }];
     const gone = [];
@@ -239,8 +286,8 @@
     drawPeople(); refresh();
     if (gone.length) show('Some people are missing', el('p', { textContent: `Could not add ${Engine.names(gone.map((name) => ({ name })))}. They may have turned off sharing.` }));
   }
-  $('connect').addEventListener('click', connect);
-  $('account').addEventListener('click', account);
+  $('connect').addEventListener('click', () => connect());
+  $('account').addEventListener('click', () => go('account'));
 
   (async () => {
     $('banner').hidden = source.live;
@@ -249,7 +296,7 @@
       try { await enter(await source.me()); } catch (e) { gate(e.message); }
       return;
     }
-    $('app').hidden = false;
+    $('app').hidden = $('account').hidden = false; take(await source.me());
     for (const [n, r] of saved() || [['maya_sample'], ['leo_sample']]) await add(String(n), r === true).catch(() => {});
     drawPeople(); refresh();
   })();

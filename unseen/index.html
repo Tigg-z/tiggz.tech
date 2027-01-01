@@ -16,7 +16,7 @@
 </header>
 <p id="banner" hidden>Preview with sample people, sample history and sample scores. Real usernames are not connected yet.</p>
 <main>
-  <section id="gate" hidden><h1>Find something you can all watch</h1><p>Connect MDBList once. Then add friends by username and we hide the movies that any of you have already seen.</p><button id="connect" class="main" type="button">Connect MDBList</button><p class="soft">You approve it on mdblist.com. We never see your password, and we can only read.</p></section>
+  <section id="gate" hidden><h1>Find something you can all watch</h1><p>Sign in with MDBList once. Then add friends and we hide the movies that any of you have already seen.</p><button id="connect" class="main" type="button">Sign in with MDBList</button><p class="soft">You approve it on mdblist.com. We never see your password, and we only ask to read. The same button brings you back to your account on a new device.</p><p class="soft">Is your history in Trakt, Letterboxd, IMDb, Simkl or TV Time? <a href="import.html">Bring it in first</a>.</p></section>
   <div id="app" hidden>
     <section id="who" aria-label="Who is watching"><h2>Who is watching?</h2><ul id="people"></ul></section>
     <section id="hero" aria-label="Featured pick"></section>
@@ -24,6 +24,7 @@
     <section id="explore" hidden><h2 id="xtitle" tabindex="-1"></h2><div id="genres" class="chips"></div>
       <div id="filters"><label>Type<select id="type"><option value="">Movies and shows</option><option value="movie">Movies</option><option value="show">Shows</option></select></label><label>Longest<select id="maxRuntime"><option value="">Any length</option><option value="60">1 hour</option><option value="100">1 h 40 min</option><option value="120">2 hours</option><option value="150">2 h 30 min</option></select></label><label>Lowest score<select id="minScore"><option value="">Any score</option><option value="70">70</option><option value="80">80</option><option value="85">85</option></select></label><label>Made since<select id="fromYear"><option value="">Any year</option><option value="2020">2020</option><option value="2010">2010</option><option value="2000">2000</option><option value="1990">1990</option></select></label></div>
       <p id="count" role="status"></p><ul id="grid"></ul></section>
+    <section id="me" hidden></section>
     <button id="hiddenbtn" type="button" hidden></button>
   </div>
 </main>
